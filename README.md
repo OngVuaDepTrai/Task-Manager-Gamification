@@ -1,0 +1,62 @@
+# Task Manager Gamification
+
+Ứng dụng nhắc nhở công việc (Flutter + SQLite) có lớp trò chơi hóa để tạo động lực làm việc **đúng hạn**.
+
+## Luật trò chơi hóa
+
+Toàn bộ thông số nằm trong `lib/core/game_rules.dart`, logic nằm trong `lib/view_models/gamification_view_model.dart`.
+
+| Sự kiện | Kết quả |
+|---|---|
+| Hoàn thành nhắc nhở đúng hạn | +10 vàng, +1 máu (tối đa 3) |
+| Hoàn thành trễ hạn | +5 vàng, không hồi máu |
+| Ngày có nhắc nhở, hoàn thành ≥ 1 việc | Chuỗi +1 |
+| Ngày không có nhắc nhở | Không thay đổi gì |
+| Ngày có nhắc nhở nhưng không hoàn thành việc nào | Có khiên: tự dùng 1 khiên, giữ nguyên máu. Không có khiên: -1 máu |
+| Máu về 0 | Chuỗi về 0, máu hồi đầy |
+
+**Cửa hàng**
+- Khiên bảo vệ chuỗi: 50 vàng, giữ tối đa 2 khiên.
+- Phần thưởng tự đặt: người dùng tự thêm hoạt động giải trí, giá cố định 20 vàng (~2 nhắc nhở).
+
+Các ngày đã qua được xét thưởng/phạt mỗi lần đăng nhập (từ ngày xét gần nhất đến hôm qua).
+
+## Bạn bè, Việc nhóm, Thông báo (menu khi bấm vào avatar)
+
+- **Bạn bè**: nút *Thêm bạn bè* (nhập email, khớp thì hiện tên + email + nút *Thêm* để gửi lời mời), thanh tìm kiếm theo tên, danh sách bạn bè (nhấn giữ để hủy kết bạn).
+- **Thông báo**: lời mời kết bạn (Chấp nhận / Từ chối) và công việc được nhóm trưởng giao.
+- **Việc nhóm**: danh sách nhóm đang tham gia, nút *Thêm việc nhóm* (tên nhóm + tích chọn nhiều bạn bè). Vào một nhóm để xem thành viên và các công việc đã giao.
+- **Phân quyền**: chỉ nhóm trưởng được xóa thành viên, giao việc, sửa và xóa việc nhóm. Thành viên mở việc nhóm chỉ xem được (vẫn đánh dấu hoàn thành ở trang chủ).
+- **Giao công việc** dùng chung form với màn tạo việc (tên, ngày, giờ, GPS, ưu tiên, nhắc nhở) và có thêm ô *Người đảm nhận* (kể cả bản thân). Đổi người đảm nhận khi sửa sẽ gửi thông báo cho người mới.
+- Việc được giao nằm trong danh mục **Nhóm** ở trang chủ và hiển thị tên nhóm dưới tên việc. Việc nhóm cũng được tính vàng, máu và chuỗi như việc cá nhân.
+
+## Bảng xếp hạng & tài khoản mẫu
+
+BXH chuỗi gồm bạn và những người đã kết bạn, xếp theo chuỗi hiện tại (bằng chuỗi thì đồng hạng). Mật khẩu tất cả tài khoản mẫu: `Test@123`.
+
+| Email | Tên | Chuỗi / Kỷ lục | Ghi chú |
+|---|---|---|---|
+| pro@test.com | Tài (Pro) | 15 / 21 | Bạn của tất cả → BXH 7 người |
+| new@test.com | Tài (Newbie) | 0 / 0 | Bạn của Nhật, Thành, Yến; có 1 lời mời từ Quốc Bảo |
+| thanh@test.com | Tấn Thành | 22 / 22 | |
+| lan@test.com | Lan Anh | 18 / 25 | |
+| nhat@test.com | Minh Nhật | 10 / 14 | |
+| bao@test.com | Quốc Bảo | 7 / 12 | |
+| duc@test.com | Đức Nguyễn | 5 / 8 | |
+| yen@test.com | Hoàng Yến | 3 / 9 | |
+
+## Nhắc nhở (thông báo thật)
+
+- Dùng `flutter_local_notifications` + `timezone`. Nhắc nhở được hệ điều hành lên lịch nên **vẫn hiện khi đã tắt app**, và tự đặt lại sau khi khởi động lại máy.
+- Việc thường: nhắc 1 lần đúng giờ đến hạn. Việc hàng ngày: nhắc lặp mỗi ngày; làm xong hôm nay thì bắt đầu nhắc từ ngày mai.
+- Đăng nhập thì đặt lại toàn bộ nhắc nhở của tài khoản đó (nhiều tài khoản dùng chung máy). Đăng xuất thì hủy hết. Hoàn thành hoặc xóa việc thì hủy nhắc nhở của việc đó.
+- Nhắc theo GPS: khi đến gần địa điểm (dưới 500m) sẽ bắn thông báo thật kèm hộp thoại.
+- Android 13+ hỏi quyền thông báo khi đăng nhập. Nếu máy không cho phép báo thức chính xác (Android 14+), app tự chuyển sang chế độ hẹn giờ gần đúng (có thể lệch vài phút). Muốn chính xác tuyệt đối: Cài đặt → Ứng dụng → task_management_app → Báo thức & lời nhắc → Cho phép.
+
+**Cách test nhanh:** tạo việc với giờ nhắc 2–3 phút tới, thoát hẳn app, chờ thông báo.
+
+## Khác
+- Ô **tìm kiếm** công việc (theo tên và mô tả) trên trang chủ.
+- Trường **mô tả chi tiết** cho công việc (hiện trên thẻ và trong nội dung thông báo).
+- **Validation**: không cho lưu việc có ngày giờ đến hạn trong quá khứ (sửa việc cũ mà không đổi ngày giờ thì vẫn lưu được).
+- **Confetti** khi hoàn thành nhắc nhở đúng hạn.
